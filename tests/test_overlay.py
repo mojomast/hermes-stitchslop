@@ -208,22 +208,18 @@ class Schema(unittest.TestCase):
         self.assertNotIn("overlay", params["required"], "omitting it must keep the stored value")
 
     def test_tool_surface_is_still_four(self):
-        class Ctx:
-            def __init__(self):
-                self.tools = []
+        from unittest.mock import patch
+        from hermes_sdk.testing import TestHost
 
-            def register_skill(self, name, path):
-                pass
-
-            def register_tool(self, **kwargs):
-                self.tools.append(kwargs)
-
-        ctx = Ctx()
-        P.register(ctx)
-        self.assertEqual([t["name"] for t in ctx.tools],
+        declared = P.plugin.tools
+        self.assertFalse(hasattr(P, "register"))
+        self.assertEqual([t.name for t in declared],
                          ["stitchslop_status", "stitchslop_connect",
                           "stitchslop_call", "stitchslop_browser"])
-        self.assertIs(ctx.tools[3]["schema"], P.BROWSER_SCHEMA)
+        self.assertEqual(declared[3].schema["parameters"], P.BROWSER_SCHEMA["parameters"])
+        with TestHost(P.plugin) as host, patch.object(P, "_bridge_session", return_value=None):
+            result = json.loads(host.call_tool("stitchslop_call", {"command": "scene.describe"}))
+        self.assertEqual(result["error"], "no_bridge")
 
     def test_browser_tool_passes_overlay_to_the_browser_module(self):
         calls = []

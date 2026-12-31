@@ -252,9 +252,17 @@ class WS:
 
 # ------------------------------------------------------------------------ chrome
 def hermes_home() -> Path:
-    """The Hermes data directory, without assuming a home-directory layout."""
-    from hermes_constants import get_hermes_home   # always available in the plugin host
-    return get_hermes_home()
+    """The Hermes data directory supplied by the SDK or the parent relay process."""
+    adapter = sys.modules.get("stitchslop_hermes_adapter_" + str(Path(__file__).resolve().parent))
+    if adapter is not None:
+        try:
+            return adapter.profile_home()
+        except ImportError:
+            pass
+    if "--hermes-home" in sys.argv:
+        return Path(sys.argv[sys.argv.index("--hermes-home") + 1])
+    # Standalone asset-rendering script.
+    return Path.home() / ".hermes"
 
 
 def pane_input(event: dict, timeout: float = 5.0) -> dict:
@@ -1341,7 +1349,11 @@ def ensure_relay(url: str = SITE, overlay: bool | None = None) -> dict:
                 "already": True, "connected": ping.get("connected"), "frames": ping.get("frames"),
                 "overlay": bool(state.get("overlay", True))}
 
-    proc = subprocess.Popen([sys.executable, str(Path(__file__).resolve()), "--serve", url],
+    adapter = sys.modules.get("stitchslop_hermes_adapter_" + str(Path(__file__).resolve().parent))
+    command = [sys.executable, str(Path(__file__).resolve()), "--serve", url]
+    if adapter is not None:
+        command += ["--hermes-home", str(hermes_home())]
+    proc = subprocess.Popen(command,
                             env=chrome_env(),
                             stdout=subprocess.PIPE, stderr=open(STATE_DIR / "relay.log", "ab"),
                             start_new_session=True)

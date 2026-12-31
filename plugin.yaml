@@ -1,7 +1,7 @@
 manifest_version: 2
 api_version: 1
 name: stitchslop
-version: "0.2.2"
+version: "0.3.0"
 description: >-
   Work on the embroidery design open in Stitch Slop, watch it in a pane, and digitize
   artwork into machine stitch files. Ships the bridge its tab dials into (loopback
@@ -22,13 +22,13 @@ description: >-
 author: mojomast
 license: MIT
 homepage: https://github.com/mojomast/hermes-stitchslop
-requires_hermes: ">=0.21.6"
+requires_hermes: ">=1.1.0"
 platforms: [linux]
 provides_tools:
-  - stitchslop_status
-  - stitchslop_connect
-  - stitchslop_call
   - stitchslop_browser
+  - stitchslop_call
+  - stitchslop_connect
+  - stitchslop_status
 provides_hooks: []
 provides_middleware: []
 requires_env: []
