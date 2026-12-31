@@ -18,6 +18,8 @@ import time
 import urllib.request
 from pathlib import Path
 
+from hermes_sdk import Plugin
+
 _HERE = Path(__file__).resolve().parent
 TOOLSET = "stitchslop"
 CONFIG_DIR = Path.home() / ".stitchslop"
@@ -316,26 +318,13 @@ def _browser(args: dict | None = None, **_kw) -> str:
     return _ok(mod.status())
 
 
-def _register_tool_compat(register, **kwargs) -> None:
-    import inspect
+plugin = Plugin()
+_sdk = _load("stitchslop_hermes_adapter_" + str(_HERE), "hermes_adapter.py")
+_sdk.activate(plugin)
+_sdk.register_skills(plugin, _HERE)
 
-    try:
-        params = inspect.signature(register).parameters
-    except (TypeError, ValueError):
-        params = {}
-    if params and not any(p.kind is inspect.Parameter.VAR_KEYWORD for p in params.values()):
-        kwargs = {k: v for k, v in kwargs.items() if k in params}
-    register(**kwargs)
-
-
-def register(ctx) -> None:
-    skills = _HERE / "skills"
-    if skills.is_dir() and hasattr(ctx, "register_skill"):
-        for child in sorted(p for p in skills.iterdir() if p.is_dir()):
-            if (child / "SKILL.md").is_file():
-                ctx.register_skill(child.name, child / "SKILL.md")
-    for schema, handler in ((STATUS_SCHEMA, _status), (CONNECT_SCHEMA, _connect),
-                            (CALL_SCHEMA, _call), (BROWSER_SCHEMA, _browser)):
-        _register_tool_compat(ctx.register_tool, name=schema["name"], toolset=TOOLSET,
-                              schema=schema, handler=handler,
-                              description=schema["description"], emoji="🧵")
+for _schema, _handler in ((STATUS_SCHEMA, _status), (CONNECT_SCHEMA, _connect),
+                          (CALL_SCHEMA, _call), (BROWSER_SCHEMA, _browser)):
+    _sdk.add_tool(plugin, name=_schema["name"], toolset=TOOLSET,
+                  schema=_schema, handler=_handler,
+                  description=_schema["description"], emoji="🧵")

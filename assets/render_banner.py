@@ -20,7 +20,11 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 
-import browser  # noqa: E402
+import importlib.util  # noqa: E402
+
+_browser_spec = importlib.util.spec_from_file_location("stitchslop_banner_browser", HERE.parent / "browser.py")
+browser = importlib.util.module_from_spec(_browser_spec)
+_browser_spec.loader.exec_module(browser)
 
 WIDTH, HEIGHT, SCALE = 1600, 440, 2
 
